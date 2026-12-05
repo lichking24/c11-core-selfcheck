@@ -35,34 +35,11 @@
 
 从本地文件迁移到本页：在旧页面导出 JSON，在本页「导入」即可，历史记录会合并。
 
-## 多设备同步（可选，需自建 Supabase）
+## 数据说明（纯本地）
 
-登录后记录跟着邮箱账号走，换手机、换电脑都能接上。**不登录也能用**——本地始终是主库，云端只是备份。
+工具不含任何登录、账号或云端服务。所有数据只存在当前浏览器的 `localStorage`（键 `c11core.runs.v1` / `c11core.draft.v1`），不发任何网络请求。
 
-配置三步：
-
-1. 在 [supabase.com](https://supabase.com) 建一个免费项目
-2. 打开 **SQL Editor**，把 `supabase/schema.sql` 全文粘贴执行
-3. 把 **Project Settings → Data API** 的 Project URL 和 **API Keys → anon public** 填进 `index.html` 顶部的两行：
-
-```js
-var SUPA_URL = 'https://xxxxxxxx.supabase.co';
-var SUPA_KEY = 'eyJhbGciOi...';
-```
-
-两行为空时，登录入口自动隐藏，工具按纯本地模式运行——所以不配也不影响使用。
-
-**实现要点**
-
-- 不用 SDK，直接打 REST 接口，保持单文件零依赖
-- 离线优先：答题先写 localStorage，登录态下防抖 2.5 秒再推云端；推送失败进本地待补队列，下次联网自动补
-- 同步用 `on_conflict=user_id,run_id` 幂等 upsert，两端同时开着也不会长出重复记录
-- 每张表都开了 RLS（`auth.uid() = user_id`），并 revoke 掉 anon 权限，别人拿到 anon key 也只能读到自己的行
-- 未完成草稿也会同步：新设备登录后自动出现「继续上次（已答 n / 38）」
-
-**建议关闭邮箱验证**：默认 Supabase 要求注册后去邮箱点确认链接，而免费版发信额度每小时只有几封，人多就集体卡住。这个工具不需要邮箱真实性，所以建议直接在 **Authentication → Sign In / Providers → Email** 里把 **Confirm email** 关掉——注册完立刻可用，不受发信额度限制。
-
-关掉之后**忘记密码功能会静默失败**（改密码要走邮件），所以页面上的「忘记密码」实际不可靠。密码真的忘了，去 Supabase 控制台 → Authentication → Users 里直接改。
+这意味着：换浏览器、换域名、清缓存都会丢。**长期跟踪请定期「导出 JSON」**，换设备时用「导入」接上，历史会合并。
 
 ## 部署
 
